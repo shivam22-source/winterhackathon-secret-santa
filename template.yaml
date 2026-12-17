@@ -1,0 +1,32 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Secret Santa draw API for the WeMakeDevs AWS Winter Hackathon
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+
+Resources:
+  SecretSantaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/handler.lambda_handler
+      Events:
+        DrawApi:
+          Type: HttpApi
+          Properties:
+            Path: /draw
+            Method: post
+        DropoutApi:
+          Type: HttpApi
+          Properties:
+            Path: /dropout
+            Method: post
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API endpoint URL
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
