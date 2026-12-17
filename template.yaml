@@ -7,6 +7,15 @@ Globals:
     Runtime: python3.12
     Timeout: 10
     MemorySize: 128
+  HttpApi:
+    CorsConfiguration:
+      AllowOrigins:
+        - "*"
+      AllowHeaders:
+        - Content-Type
+      AllowMethods:
+        - POST
+        - OPTIONS
 
 Resources:
   SecretSantaFunction:

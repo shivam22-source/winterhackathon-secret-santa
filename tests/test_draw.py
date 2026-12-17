@@ -93,6 +93,11 @@ class SecretSantaTests(unittest.TestCase):
         )
         self.assertEqual(bad_input["statusCode"], 400)
 
+    def test_lambda_handler_cors_preflight(self) -> None:
+        res = lambda_handler({"requestContext": {"http": {"method": "OPTIONS"}}})
+        self.assertEqual(res["statusCode"], 200)
+        self.assertEqual(res["headers"]["Access-Control-Allow-Origin"], "*")
+
 
 if __name__ == "__main__":
     unittest.main()

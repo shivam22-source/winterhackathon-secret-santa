@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa Draw — AWS Winter Hackathon</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.8rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 104px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: #991b1b;
+      color: #fff;
+    }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .mt-12 { margin-top: 12px; }
+    .mt-18 { margin-top: 18px; }
+    .pairs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0;
+    }
+    .chip button:hover { color: var(--danger); }
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 16px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .alert.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .alert.info {
+      display: block;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+    .cycle-track {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .node {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .node.updated {
+      background: #047857;
+      outline: 2px solid var(--success);
+    }
+    .arrow {
+      color: var(--muted);
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.highlight {
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 18px 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Secret Santa Draw Engine</h1>
+      <p class="subtitle">WeMakeDevs AWS Winter Hackathon — Circular Matching, Blocked Pairs &amp; Single-Change Dropout</p>
+    </header>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 240px;">
+          <label for="apiBase">Backend API URL (SAM Local or Deployed AWS API Gateway)</label>
+          <input id="apiBase" type="text" value="http://127.0.0.1:3000" />
+        </div>
+        <div style="align-self: flex-end;">
+          <button class="btn btn-secondary" id="loadSampleBtn" type="button">Load Sample Data</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid mt-18">
+      <div class="card">
+        <h2>1. Participants</h2>
+        <label for="participantsInput">Enter names (comma or new-line separated)</label>
+        <textarea id="participantsInput" placeholder="Alice&#10;Bob&#10;Charlie&#10;Dana"></textarea>
+
+        <h2 class="mt-18">2. Blocked Pairs</h2>
+        <div class="row">
+          <input id="blockGiver" type="text" placeholder="Giver (e.g. Alice)" />
+          <span class="arrow">&rarr;</span>
+          <input id="blockReceiver" type="text" placeholder="Cannot gift (e.g. Bob)" />
+          <button class="btn btn-secondary" id="addPairBtn" type="button">Add</button>
+        </div>
+        <div class="pairs-list" id="blockedList"></div>
+
+        <div class="mt-18">
+          <button class="btn btn-primary" id="drawBtn" type="button" style="width: 100%;">
+            Run Secret Santa Draw (POST /draw)
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Visual Circle &amp; Assignments</h2>
+        <div id="resultsEmpty" class="empty-state">
+          Run a draw to see the circular chain and gift assignments here.
+        </div>
+
+        <div id="resultsArea" style="display: none;">
+          <label>Closed Gift Circle</label>
+          <div class="cycle-track" id="cycleTrack"></div>
+
+          <table id="assignmentsTable">
+            <thead>
+              <tr>
+                <th>Santa (Giver)</th>
+                <th>Recipient</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="mt-18" style="border-top: 1px solid var(--border); padding-top: 14px;">
+            <label for="dropoutSelect">Simulate Dropout (only 1 Santa's assignment changes)</label>
+            <div class="row">
+              <select id="dropoutSelect"></select>
+              <button class="btn btn-danger" id="dropoutBtn" type="button">Handle Dropout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusAlert" class="alert"></div>
+  </div>
+
+  <script>
+    const apiBaseEl = document.getElementById("apiBase");
+    const participantsEl = document.getElementById("participantsInput");
+    const blockGiverEl = document.getElementById("blockGiver");
+    const blockReceiverEl = document.getElementById("blockReceiver");
+    const blockedListEl = document.getElementById("blockedList");
+    const drawBtn = document.getElementById("drawBtn");
+    const dropoutBtn = document.getElementById("dropoutBtn");
+    const dropoutSelect = document.getElementById("dropoutSelect");
+    const resultsEmpty = document.getElementById("resultsEmpty");
+    const resultsArea = document.getElementById("resultsArea");
+    const cycleTrack = document.getElementById("cycleTrack");
+    const tableBody = document.querySelector("#assignmentsTable tbody");
+    const statusAlert = document.getElementById("statusAlert");
+
+    let blockedPairs = [];
+    let currentAssignments = null;
+    let lastUpdatedSanta = null;
+
+    function showAlert(type, message) {
+      statusAlert.className = `alert ${type}`;
+      statusAlert.textContent = message;
+    }
+
+    function clearAlert() {
+      statusAlert.className = "alert";
+      statusAlert.textContent = "";
+    }
+
+    function parseParticipants() {
+      return participantsEl.value
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function renderBlockedPairs() {
+      blockedListEl.innerHTML = "";
+      blockedPairs.forEach(([giver, receiver], idx) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.innerHTML = `<span>${giver} &rarr; ${receiver}</span>`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "×";
+        rm.title = "Remove blocked pair";
+        rm.onclick = () => {
+          blockedPairs.splice(idx, 1);
+          renderBlockedPairs();
+        };
+        chip.appendChild(rm);
+        blockedListEl.appendChild(chip);
+      });
+    }
+
+    function buildCycleFromAssignments(assignments) {
+      const keys = Object.keys(assignments);
+      if (!keys.length) return [];
+      const cycle = [];
+      let cur = keys[0];
+      for (let i = 0; i < keys.length; i += 1) {
+        cycle.push(cur);
+        cur = assignments[cur];
+      }
+      return cycle;
+    }
+
+    function renderResults(assignments, cycle, updatedInfo = null) {
+      currentAssignments = assignments;
+      lastUpdatedSanta = updatedInfo ? updatedInfo.santa : null;
+
+      resultsEmpty.style.display = "none";
+      resultsArea.style.display = "block";
+
+      const ordered = cycle && cycle.length ? cycle : buildCycleFromAssignments(assignments);
+      cycleTrack.innerHTML = "";
+      ordered.forEach((name, idx) => {
+        const node = document.createElement("span");
+        node.className = `node${name === lastUpdatedSanta ? " updated" : ""}`;
+        node.textContent = name;
+        cycleTrack.appendChild(node);
+
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.innerHTML = "&rarr;";
+        cycleTrack.appendChild(arrow);
+
+        if (idx === ordered.length - 1) {
+          const wrap = document.createElement("span");
+          wrap.className = "node";
+          wrap.style.opacity = "0.75";
+          wrap.textContent = ordered[0];
+          cycleTrack.appendChild(wrap);
+        }
+      });
+
+      tableBody.innerHTML = "";
+      dropoutSelect.innerHTML = "";
+      Object.entries(assignments).forEach(([santa, recipient]) => {
+        const tr = document.createElement("tr");
+        if (santa === lastUpdatedSanta) tr.className = "highlight";
+        const badge = santa === lastUpdatedSanta ? '<span class="badge">Updated</span>' : "";
+        tr.innerHTML = `<td>${santa}${badge}</td><td>${recipient}</td>`;
+        tableBody.appendChild(tr);
+
+        const opt = document.createElement("option");
+        opt.value = santa;
+        opt.textContent = santa;
+        dropoutSelect.appendChild(opt);
+      });
+
+      dropoutBtn.disabled = Object.keys(assignments).length < 3;
+    }
+
+    document.getElementById("loadSampleBtn").onclick = () => {
+      participantsEl.value = "Alice\nBob\nCharlie\nDana\nEve";
+      blockedPairs = [["Alice", "Bob"], ["Bob", "Alice"]];
+      renderBlockedPairs();
+      clearAlert();
+    };
+
+    document.getElementById("addPairBtn").onclick = () => {
+      const giver = blockGiverEl.value.trim();
+      const receiver = blockReceiverEl.value.trim();
+      if (!giver || !receiver) {
+        showAlert("error", "Enter both Giver and Recipient for a blocked pair.");
+        return;
+      }
+      blockedPairs.push([giver, receiver]);
+      blockGiverEl.value = "";
+      blockReceiverEl.value = "";
+      renderBlockedPairs();
+      clearAlert();
+    };
+
+    drawBtn.onclick = async () => {
+      clearAlert();
+      const base = apiBaseEl.value.trim().replace(/\/+$/, "");
+      const participants = parseParticipants();
+      try {
+        drawBtn.disabled = true;
+        const res = await fetch(`${base}/draw`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ participants, blockedPairs }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Draw failed.");
+        renderResults(data.assignments, data.cycle);
+        showAlert("info", `Draw complete for ${participants.length} participants!`);
+      } catch (err) {
+        showAlert("error", err.message);
+      } finally {
+        drawBtn.disabled = false;
+      }
+    };
+
+    dropoutBtn.onclick = async () => {
+      if (!currentAssignments) return;
+      clearAlert();
+      const base = apiBaseEl.value.trim().replace(/\/+$/, "");
+      const dropout = dropoutSelect.value;
+      try {
+        dropoutBtn.disabled = true;
+        const res = await fetch(`${base}/dropout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assignments: currentAssignments,
+            dropout,
+            blockedPairs,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Dropout failed.");
+        renderResults(data.assignments, null, data.updated);
+        showAlert(
+          "info",
+          `${data.updated.previousTarget} dropped out. Only ${data.updated.santa} changed: now gifting ${data.updated.newTarget}.`
+        );
+      } catch (err) {
+        showAlert("error", err.message);
+      } finally {
+        dropoutBtn.disabled = currentAssignments && Object.keys(currentAssignments).length < 3;
+      }
+    };
+  </script>
+</body>
+</html>

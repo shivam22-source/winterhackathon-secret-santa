@@ -8,10 +8,18 @@ from typing import Any
 from src.draw import draw_circle, handle_dropout
 
 
+CORS_HEADERS = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "OPTIONS,POST",
+}
+
+
 def _json_response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "statusCode": status_code,
-        "headers": {"Content-Type": "application/json"},
+        "headers": CORS_HEADERS,
         "body": json.dumps(payload),
     }
 
@@ -42,6 +50,14 @@ def _resolve_action(event: dict[str, Any] | None, body: dict[str, Any]) -> str:
 
 def lambda_handler(event: dict[str, Any] | None, context: Any = None) -> dict[str, Any]:
     """Handle API Gateway or direct Lambda invocation events."""
+    method = (
+        (event or {}).get("requestContext", {}).get("http", {}).get("method")
+        or (event or {}).get("httpMethod")
+        or ""
+    ).upper()
+    if method == "OPTIONS":
+        return _json_response(200, {"ok": True})
+
     try:
         body = _parse_body(event)
         action = _resolve_action(event, body)

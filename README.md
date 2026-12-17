@@ -11,7 +11,8 @@ This app is built for friends, families, student clubs, and workplace or hackath
 
 ## Project Structure
 - `src/draw.py` — Core `draw_circle` and `handle_dropout` logic.
-- `src/handler.py` — Thin AWS Lambda handler for `POST /draw` and `POST /dropout`.
+- `src/handler.py` — Thin AWS Lambda handler for `POST /draw` and `POST /dropout` (with CORS).
+- `frontend/index.html` — Simple web UI to enter participants, blocked pairs, and visualize draws & dropouts.
 - `template.yaml` — AWS SAM template (`python3.12`).
 - `tests/test_draw.py` — Unit tests using Python's built-in `unittest`.
 
@@ -25,6 +26,13 @@ python -m unittest discover -s tests -v
 sam build
 sam local start-api
 ```
+
+## Open the Frontend UI
+With `sam local start-api` running on `http://127.0.0.1:3000`, serve the UI in another terminal (or open `frontend/index.html` in your browser):
+```bash
+python -m http.server 8080 -d frontend
+```
+Then visit `http://localhost:8080`.
 
 ### Example Requests
 **Draw (`POST /draw`):**
